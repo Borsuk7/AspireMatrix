@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="AspireMatrix.ApiService/AspireMatrix.ApiService.csproj" />
+  <Project Path="AspireMatrix.AppHost/AspireMatrix.AppHost.csproj" />
+  <Project Path="AspireMatrix.ServiceDefaults/AspireMatrix.ServiceDefaults.csproj" />
+  <Project Path="AspireMatrix.Shared/AspireMatrix.Shared.csproj" />
+  <Project Path="AspireMatrix.Tests/AspireMatrix.Tests.csproj" />
+  <Project Path="AspireMatrix.Web/AspireMatrix.Web.csproj" />
+</Solution>
