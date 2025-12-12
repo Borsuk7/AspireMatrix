@@ -1,4 +1,8 @@
 <Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+  </Folder>
   <Project Path="AspireMatrix.ApiService/AspireMatrix.ApiService.csproj" />
   <Project Path="AspireMatrix.AppHost/AspireMatrix.AppHost.csproj" />
   <Project Path="AspireMatrix.ServiceDefaults/AspireMatrix.ServiceDefaults.csproj" />
