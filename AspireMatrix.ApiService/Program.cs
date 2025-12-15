@@ -1,3 +1,4 @@
+using AspireMatrix.ApiService;
 using AspireMatrix.Shared;
 
 using Wolverine;
@@ -15,11 +16,19 @@ builder.Host.UseWolverine(o =>
     o.ListenToRabbitQueue("test-queue");
 });
 
+builder.AddNpgsqlDbContext<TestDbContext>(ResourceNames.Db.Test);
+
 builder.Services.AddProblemDetails();
 
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
+
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    var dbContext = scope.ServiceProvider.GetRequiredService<TestDbContext>();
+    await dbContext.Database.EnsureCreatedAsync();
+}
 
 app.UseExceptionHandler();
 
