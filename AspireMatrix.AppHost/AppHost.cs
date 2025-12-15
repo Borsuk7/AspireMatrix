@@ -6,10 +6,12 @@ var username = builder.AddParameter("username", secret: true);
 var password = builder.AddParameter("password", secret: true);
 
 var messaging = builder.AddRabbitMQ(ResourceNames.RabbitMq, username, password)
+    .WithDataVolume()
     .WithManagementPlugin();
 
 var cache = builder.AddRedis(ResourceNames.Redis)
-    .WithRedisInsight();
+    .WithDataVolume()
+    .WithRedisInsight(c => c.WithDataVolume());
 
 var apiService = builder.AddProject<Projects.AspireMatrix_ApiService>(ResourceNames.Api)
     .WithHttpHealthCheck("/health")

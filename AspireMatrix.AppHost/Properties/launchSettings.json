@@ -4,7 +4,7 @@
     "https": {
       "commandName": "Project",
       "dotnetRunMessages": true,
-      "launchBrowser": true,
+      "launchBrowser": false,
       "applicationUrl": "https://aspirematrix.dev.localhost:17196;http://aspirematrix.dev.localhost:15200",
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development",
