@@ -9,7 +9,7 @@ using OpenTelemetry;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
 
-namespace AspireMatrix.ServiceDefaults;
+namespace AspireMatrix.Shared;
 
 public static class Extensions
 {
