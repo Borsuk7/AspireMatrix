@@ -1,7 +1,21 @@
 ﻿@page "/"
+@rendermode InteractiveServer
+
+@using Wolverine
+
+@inject IMessageBus _messageBus
 
 <PageTitle>Home</PageTitle>
 
 <h1>Hello, world!</h1>
 
 Welcome to your new app.
+
+<button @onclick="SendTestMessage">Send RabbitMQ message</button>
+
+@code {
+    private async Task SendTestMessage()
+    {
+        await _messageBus.PublishAsync("Hello from Razor page");
+    }
+}

@@ -1,8 +1,20 @@
 using AspireMatrix.ServiceDefaults;
+using AspireMatrix.Shared;
+
+using Wolverine;
+using Wolverine.RabbitMQ;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
+
+builder.Host.UseWolverine(o =>
+{
+    o.UseRabbitMqUsingNamedConnection(ResourceNames.RabbitMq)
+        .AutoProvision();
+
+    o.ListenToRabbitQueue("test-queue");
+});
 
 builder.Services.AddProblemDetails();
 

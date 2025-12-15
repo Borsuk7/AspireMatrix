@@ -5,14 +5,16 @@ var builder = DistributedApplication.CreateBuilder(args);
 var username = builder.AddParameter("username", secret: true);
 var password = builder.AddParameter("password", secret: true);
 
-builder.AddRabbitMQ(ResourceNames.RabbitMq, username, password)
+var messaging = builder.AddRabbitMQ(ResourceNames.RabbitMq, username, password)
     .WithManagementPlugin();
 
 var cache = builder.AddRedis(ResourceNames.Redis)
     .WithRedisInsight();
 
 var apiService = builder.AddProject<Projects.AspireMatrix_ApiService>(ResourceNames.Api)
-    .WithHttpHealthCheck("/health");
+    .WithHttpHealthCheck("/health")
+    .WithReference(messaging)
+    .WaitFor(messaging);
 
 builder.AddProject<Projects.AspireMatrix_Web>(ResourceNames.Web)
     .WithExternalHttpEndpoints()
@@ -20,6 +22,8 @@ builder.AddProject<Projects.AspireMatrix_Web>(ResourceNames.Web)
     .WithReference(cache)
     .WaitFor(cache)
     .WithReference(apiService)
-    .WaitFor(apiService);
+    .WaitFor(apiService)
+    .WithReference(messaging)
+    .WaitFor(messaging);
 
 builder.Build().Run();
