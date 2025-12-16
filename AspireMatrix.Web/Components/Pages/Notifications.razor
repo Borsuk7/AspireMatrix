@@ -1,0 +1,69 @@
+@page "/notifications"
+@rendermode InteractiveServer
+
+@using AspireMatrix.Web.Clients
+@inject NotificationApiClient NotificationsApi
+
+<PageTitle>Notifications</PageTitle>
+
+<h1>Notifications</h1>
+
+<p>These are produced by the Notification service when the Payment service confirms an order.</p>
+
+<button class="btn btn-outline-primary mb-3" @onclick="LoadNotifications" disabled="@_loading">Refresh</button>
+
+@if (_loading)
+{
+    <p><em>Loading...</em></p>
+}
+else if (_items is null || _items.Count == 0)
+{
+    <p>No notifications yet.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>Message</th>
+                    <th>Order</th>
+                    <th>When</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var notification in _items)
+                {
+                    <tr>
+                        <td>@notification.Message</td>
+                        <td>@notification.OrderId</td>
+                        <td>@notification.CreatedAt.ToLocalTime().ToString("g")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private IReadOnlyList<NotificationDto>? _items;
+    private bool _loading;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadNotifications();
+    }
+
+    private async Task LoadNotifications()
+    {
+        _loading = true;
+        try
+        {
+            _items = await NotificationsApi.GetNotificationsAsync(CancellationToken.None);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

@@ -1,0 +1,212 @@
+@page "/orders"
+@rendermode InteractiveServer
+
+@using AspireMatrix.Web.Clients
+@inject CatalogApiClient CatalogApi
+@inject OrderApiClient OrdersApi
+@inject PaymentApiClient PaymentsApi
+
+<PageTitle>Orders</PageTitle>
+
+<h1>Orders</h1>
+
+<div class="card mb-3">
+    <div class="card-header">Create order</div>
+    <div class="card-body row g-3 align-items-end">
+        <div class="col-md-6">
+            <label class="form-label">Product</label>
+            <select class="form-select" @bind="_selectedProduct">
+                @foreach (var product in _products)
+                {
+                    <option value="@product.Id">@product.Name (@product.Price.ToString("C"))</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Quantity</label>
+            <input type="number" min="1" class="form-control" @bind="_quantity" />
+        </div>
+        <div class="col-md-2">
+            <button class="btn btn-primary w-100" @onclick="CreateOrder" disabled="@_busy">Submit</button>
+        </div>
+        <div class="col-md-2 text-end">
+            <button class="btn btn-outline-secondary" @onclick="LoadData" disabled="@_busy">Refresh</button>
+        </div>
+        @if (!string.IsNullOrWhiteSpace(_statusMessage))
+        {
+            <div class="col-12">
+                <p class="mb-0">@_statusMessage</p>
+            </div>
+        }
+    </div>
+</div>
+
+@if (_orders.Count == 0)
+{
+    <p>No orders yet.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped align-middle">
+            <thead>
+                <tr>
+                    <th>Order</th>
+                    <th>Customer</th>
+                    <th>Status</th>
+                    <th>Total</th>
+                    <th>Items</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var order in _orders)
+                {
+                    <tr class="@GetRowClass(order)">
+                        <td><code>@order.Id</code></td>
+                        <td>@order.CustomerExternalId</td>
+                        <td>@order.Status</td>
+                        <td>@order.Total.ToString("C")</td>
+                        <td>
+                            @foreach (var line in order.Items)
+                            {
+                                <div>@line.Name (x@line.Quantity)</div>
+                            }
+                        </td>
+                        <td>
+                            @if (order.Status == "Pending")
+                            {
+                                <div class="btn-group">
+                                    <button class="btn btn-success btn-sm" @onclick="@(() => CompletePayment(order.Id, true, null))">Mark paid</button>
+                                    <button class="btn btn-outline-danger btn-sm" @onclick="@(() => RejectPayment(order.Id))">Mark failed</button>
+                                </div>
+                            }
+                            else
+                            {
+                                <em>Completed</em>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private readonly List<ProductDto> _products = new();
+    private readonly List<OrderDto> _orders = new();
+    private Guid _selectedProduct;
+    private int _quantity = 1;
+    private bool _busy;
+    private string? _statusMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadData();
+    }
+
+    private async Task LoadData()
+    {
+        _busy = true;
+        _statusMessage = null;
+        try
+        {
+            var products = await CatalogApi.GetProductsAsync(CancellationToken.None);
+            _products.Clear();
+            _products.AddRange(products);
+            _selectedProduct = _products.FirstOrDefault()?.Id ?? Guid.Empty;
+
+            var orders = await OrdersApi.GetAllAsync(CancellationToken.None);
+            _orders.Clear();
+            _orders.AddRange(orders);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task CreateOrder()
+    {
+        if (_busy || _selectedProduct == Guid.Empty)
+        {
+            return;
+        }
+
+        _busy = true;
+        _statusMessage = "Submitting order...";
+        try
+        {
+            var created = await OrdersApi.CreateAsync(_selectedProduct, Math.Max(1, _quantity), CancellationToken.None);
+            if (created is null)
+            {
+                _statusMessage = "Order failed to submit.";
+                return;
+            }
+
+            _statusMessage = "Order created. Tracking status...";
+            await PollOrderStatus(created.Id, TimeSpan.FromSeconds(10));
+            await LoadData();
+            _statusMessage = "Order processing updated.";
+        }
+        catch (Exception ex)
+        {
+            _statusMessage = $"Error placing order: {ex.Message}";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task PollOrderStatus(Guid orderId, TimeSpan timeout)
+    {
+        var start = DateTimeOffset.UtcNow;
+        while (DateTimeOffset.UtcNow - start < timeout)
+        {
+            var order = await OrdersApi.GetAsync(orderId, CancellationToken.None);
+            if (order is null)
+            {
+                return;
+            }
+
+            if (order.Status != "Pending")
+            {
+                return;
+            }
+
+            await Task.Delay(1000);
+        }
+    }
+
+    private async Task CompletePayment(Guid orderId, bool succeeded, string? reason)
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        _statusMessage = succeeded ? "Completing payment..." : "Marking payment failed...";
+        try
+        {
+            await PaymentsApi.CompleteAsync(orderId, succeeded, reason, CancellationToken.None);
+            await PollOrderStatus(orderId, TimeSpan.FromSeconds(10));
+            await LoadData();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private Task RejectPayment(Guid orderId) => CompletePayment(orderId, false, "Rejected");
+
+    private static string GetRowClass(OrderDto order) => order.Status switch
+    {
+        "Paid" => "table-success",
+        "Failed" => "table-danger",
+        _ => string.Empty
+    };
+}
