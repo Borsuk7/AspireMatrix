@@ -28,6 +28,16 @@ builder.Services.AddHttpClient<OrderApiClient>(client =>
     client.BaseAddress = new Uri($"https+http://{ResourceNames.Orders}");
 }).AddHttpMessageHandler<JwtDelegatingHandler>();
 
+var recoveryClient = builder.Services.AddHttpClient<OrderRecoveryClient>(client =>
+{
+    client.BaseAddress = new Uri($"https+http://{ResourceNames.Orders}");
+    // Allow the service's 30-second assessment to finish. Submit each recovery only once.
+    client.Timeout = TimeSpan.FromSeconds(45);
+}).AddHttpMessageHandler<JwtDelegatingHandler>();
+#pragma warning disable EXTEXP0001 // Opt this POST out of the shared retry and per-attempt timeout policy.
+recoveryClient.RemoveAllResilienceHandlers();
+#pragma warning restore EXTEXP0001
+
 builder.Services.AddHttpClient<NotificationApiClient>(client =>
 {
     client.BaseAddress = new Uri($"https+http://{ResourceNames.Notifications}");

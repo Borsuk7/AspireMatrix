@@ -35,6 +35,20 @@
     </div>
 </div>
 
+@if (_products.Count > 0)
+{
+    <div class="mb-3">
+        <label for="product-search" class="form-label">Search products</label>
+        <div class="input-group">
+            <input id="product-search" type="search" class="form-control" placeholder="Name or description"
+                   @bind="_query" @bind:event="oninput" />
+            <button class="btn btn-outline-secondary" disabled="@(_query.Length == 0)"
+                    @onclick="@(() => _query = string.Empty)">Clear</button>
+        </div>
+    </div>
+}
+
+@{ var visible = GetVisibleProducts(); }
 @if (_loading)
 {
     <p><em>Loading products...</em></p>
@@ -42,6 +56,10 @@
 else if (_products.Count == 0)
 {
     <p>No products yet.</p>
+}
+else if (visible.Count == 0)
+{
+    <p role="status">No products match your search.</p>
 }
 else
 {
@@ -56,7 +74,7 @@ else
                 </tr>
             </thead>
             <tbody>
-                @foreach (var product in _products)
+                @foreach (var product in visible)
                 {
                     <tr>
                         <td>@product.Name</td>
@@ -75,9 +93,20 @@ else
     private bool _creating;
     private string? _createMessage;
     private readonly List<ProductDto> _products = new();
+    private string _query = string.Empty;
     private string _newName = string.Empty;
     private string _newDescription = string.Empty;
     private decimal _newPrice;
+
+    private IReadOnlyList<ProductDto> GetVisibleProducts()
+    {
+        var term = _query.Trim();
+        if (term.Length == 0)
+            return _products;
+
+        return _products.Where(product => product.Name.Contains(term, StringComparison.OrdinalIgnoreCase)
+            || product.Description.Contains(term, StringComparison.OrdinalIgnoreCase)).ToList();
+    }
 
     protected override async Task OnInitializedAsync()
     {

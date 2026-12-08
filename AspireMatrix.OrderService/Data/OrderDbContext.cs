@@ -10,6 +10,14 @@ public class OrderDbContext(DbContextOptions<OrderDbContext> options) : DbContex
 
     public DbSet<OrderLineEntity> OrderLines => Set<OrderLineEntity>();
 
+    public Task<int> CompletePendingAsync(Guid orderId, bool succeeded, DateTimeOffset completedAt,
+        string? failureReason, CancellationToken cancellationToken) =>
+        Orders.Where(o => o.ExternalId == orderId && o.Status == OrderStatus.Pending)
+            .ExecuteUpdateAsync(update => update
+                .SetProperty(o => o.Status, succeeded ? OrderStatus.Paid : OrderStatus.Failed)
+                .SetProperty(o => o.CompletedAt, completedAt)
+                .SetProperty(o => o.FailureReason, succeeded ? null : failureReason), cancellationToken);
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<OrderEntity>(entity =>

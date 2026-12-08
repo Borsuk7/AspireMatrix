@@ -1,8 +1,5 @@
 using AspireMatrix.OrderService.Data;
-using AspireMatrix.OrderService.Models;
 using AspireMatrix.Shared.Messaging;
-
-using Microsoft.EntityFrameworkCore;
 
 namespace AspireMatrix.OrderService.Messaging;
 
@@ -10,29 +7,9 @@ public class PaymentCompletedHandler(OrderDbContext db, ILogger<PaymentCompleted
 {
     public async Task Handle(PaymentCompleted message, CancellationToken cancellationToken)
     {
-        var order = await db.Orders
-            .Include(o => o.Lines)
-            .FirstOrDefaultAsync(o => o.ExternalId == message.OrderExternalId, cancellationToken);
-
-        if (order is null)
-        {
-            logger.LogWarning("Order with external id {OrderExternalId} not found when applying payment status", message.OrderExternalId);
-            return;
-        }
-
-        if (message.Succeeded)
-        {
-            order.Status = OrderStatus.Paid;
-            order.CompletedAt = DateTimeOffset.UtcNow;
-            order.FailureReason = null;
-        }
-        else
-        {
-            order.Status = OrderStatus.Failed;
-            order.CompletedAt = DateTimeOffset.UtcNow;
-            order.FailureReason = message.Reason;
-        }
-
-        await db.SaveChangesAsync(cancellationToken);
+        var updated = await db.CompletePendingAsync(message.OrderExternalId, message.Succeeded,
+            DateTimeOffset.UtcNow, message.Reason, cancellationToken);
+        if (updated == 0)
+            logger.LogInformation("No pending order matched payment completion for {OrderId}", message.OrderExternalId);
     }
 }

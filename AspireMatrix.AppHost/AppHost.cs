@@ -6,6 +6,8 @@ var username = builder.AddParameter("username", secret: true);
 var password = builder.AddParameter("password", secret: true);
 
 var postgres = builder.AddPostgres(ResourceNames.Postgres)
+    // The existing data volume uses the PostgreSQL 17 layout.
+    .WithImageTag("17.6")
     .WithDataVolume()
     .WithPgAdmin();
 
@@ -23,21 +25,21 @@ var cache = builder.AddRedis(ResourceNames.Redis)
     .WithDataVolume()
     .WithRedisInsight(c => c.WithDataVolume());
 
-var authService = builder.AddProject<Projects.AspireMatrix_AuthService>(ResourceNames.Auth)
+var authService = builder.AddDotnetProject(ResourceNames.Auth, "../AspireMatrix.AuthService/AspireMatrix.AuthService.csproj")
     .WithHttpHealthCheck("/health")
     .WithReference(messaging)
     .WaitFor(messaging)
     .WithReference(authDb)
     .WaitFor(authDb);
 
-var catalogService = builder.AddProject<Projects.AspireMatrix_CatalogService>(ResourceNames.Catalog)
+var catalogService = builder.AddDotnetProject(ResourceNames.Catalog, "../AspireMatrix.CatalogService/AspireMatrix.CatalogService.csproj")
     .WithHttpHealthCheck("/health")
     .WithReference(messaging)
     .WaitFor(messaging)
     .WithReference(catalogDb)
     .WaitFor(catalogDb);
 
-var orderService = builder.AddProject<Projects.AspireMatrix_OrderService>(ResourceNames.Orders)
+var orderService = builder.AddDotnetProject(ResourceNames.Orders, "../AspireMatrix.OrderService/AspireMatrix.OrderService.csproj")
     .WithHttpHealthCheck("/health")
     .WithReference(messaging)
     .WaitFor(messaging)
@@ -48,21 +50,23 @@ var orderService = builder.AddProject<Projects.AspireMatrix_OrderService>(Resour
     .WithReference(ordersDb)
     .WaitFor(ordersDb);
 
-var paymentService = builder.AddProject<Projects.AspireMatrix_PaymentService>(ResourceNames.Payments)
+var paymentService = builder.AddDotnetProject(ResourceNames.Payments, "../AspireMatrix.PaymentService/AspireMatrix.PaymentService.csproj")
     .WithHttpHealthCheck("/health")
     .WithReference(messaging)
     .WaitFor(messaging)
     .WithReference(paymentsDb)
     .WaitFor(paymentsDb);
 
-var notificationService = builder.AddProject<Projects.AspireMatrix_NotificationService>(ResourceNames.Notifications)
+orderService.WithReference(paymentService);
+
+var notificationService = builder.AddDotnetProject(ResourceNames.Notifications, "../AspireMatrix.NotificationService/AspireMatrix.NotificationService.csproj")
     .WithHttpHealthCheck("/health")
     .WithReference(messaging)
     .WaitFor(messaging)
     .WithReference(notificationsDb)
     .WaitFor(notificationsDb);
 
-builder.AddProject<Projects.AspireMatrix_Web>(ResourceNames.Web)
+builder.AddDotnetProject(ResourceNames.Web, "../AspireMatrix.Web/AspireMatrix.Web.csproj")
     .WithExternalHttpEndpoints()
     .WithHttpHealthCheck("/health")
     .WithReference(cache)

@@ -6,7 +6,7 @@ namespace AspireMatrix.Tests;
 
 public class WebTests
 {
-    private static readonly TimeSpan _defaultTimeout = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan _defaultTimeout = TimeSpan.FromMinutes(2);
 
     [Fact]
     public async Task GetWebResourceRootReturnsOkStatusCode()

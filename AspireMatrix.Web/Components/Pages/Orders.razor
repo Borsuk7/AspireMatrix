@@ -4,7 +4,11 @@
 @using AspireMatrix.Web.Clients
 @inject CatalogApiClient CatalogApi
 @inject OrderApiClient OrdersApi
+@inject OrderRecoveryClient RecoveryApi
+@inject ILogger<Orders> Logger
+@implements IDisposable
 @inject PaymentApiClient PaymentsApi
+
 
 <PageTitle>Orders</PageTitle>
 
@@ -62,7 +66,7 @@ else
             <tbody>
                 @foreach (var order in _orders)
                 {
-                    <tr class="@GetRowClass(order)">
+                    <tr @key="order.Id" class="@GetRowClass(order)">
                         <td><code>@order.Id</code></td>
                         <td>@order.CustomerExternalId</td>
                         <td>@order.Status</td>
@@ -77,13 +81,18 @@ else
                             @if (order.Status == "Pending")
                             {
                                 <div class="btn-group">
-                                    <button class="btn btn-success btn-sm" @onclick="@(() => CompletePayment(order.Id, true, null))">Mark paid</button>
-                                    <button class="btn btn-outline-danger btn-sm" @onclick="@(() => RejectPayment(order.Id))">Mark failed</button>
+                                    <button class="btn btn-success btn-sm" disabled="@_busy" @onclick="@(() => CompletePayment(order.Id, true, null))">Mark paid</button>
+                                    <button class="btn btn-outline-danger btn-sm" disabled="@_busy" @onclick="@(() => RejectPayment(order.Id))">Mark failed</button>
                                 </div>
+                                <button class="btn btn-outline-primary btn-sm" disabled="@_busy" @onclick="@(() => RecoverOrder(order.Id))">Recover order</button>
                             }
                             else
                             {
                                 <em>Completed</em>
+                            }
+                            @if (_recoveryOrder == order.Id)
+                            {
+                                <div class="small mt-1" role="status">@_recoveryMessage</div>
                             }
                         </td>
                     </tr>
@@ -100,6 +109,44 @@ else
     private int _quantity = 1;
     private bool _busy;
     private string? _statusMessage;
+    private readonly CancellationTokenSource _lifetime = new();
+    private Guid? _recoveryOrder;
+    private string? _recoveryMessage;
+
+    public void Dispose()
+    {
+        _lifetime.Cancel();
+        _lifetime.Dispose();
+    }
+
+    private async Task RecoverOrder(Guid orderId)
+    {
+        if (_busy) return;
+        _busy = true;
+        _recoveryOrder = orderId;
+        _recoveryMessage = "Checking payment with the recovery agent…";
+        var token = _lifetime.Token;
+        try
+        {
+            var outcome = await RecoveryApi.RecoverAsync(orderId, token);
+            if (outcome.Status is not null)
+            {
+                var index = _orders.FindIndex(o => o.Id == orderId);
+                _orders[index] = _orders[index] with { Status = outcome.Status };
+            }
+            _recoveryMessage = outcome.Message;
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not read recovery result for order {OrderId}", orderId);
+            _recoveryMessage = "Recovery result unavailable. Refresh the order before retrying.";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -110,6 +157,7 @@ else
     {
         _busy = true;
         _statusMessage = null;
+        _recoveryOrder = null;
         try
         {
             var products = await CatalogApi.GetProductsAsync(CancellationToken.None);

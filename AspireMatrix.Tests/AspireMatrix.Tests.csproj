@@ -9,6 +9,9 @@
 
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting.Testing" />
+    <PackageReference Include="bunit" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite.Core" />
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" />
     <PackageReference Include="coverlet.collector">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -24,6 +27,8 @@
   <ItemGroup>
     <ProjectReference Include="..\AspireMatrix.AppHost\AspireMatrix.AppHost.csproj" />
     <ProjectReference Include="..\AspireMatrix.Shared\AspireMatrix.Shared.csproj" />
+    <ProjectReference Include="..\AspireMatrix.Web\AspireMatrix.Web.csproj" />
+    <ProjectReference Include="..\AspireMatrix.OrderService\AspireMatrix.OrderService.csproj" />
   </ItemGroup>
 
   <ItemGroup>

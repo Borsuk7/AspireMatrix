@@ -6,6 +6,7 @@ using AspireMatrix.OrderService.Clients;
 using AspireMatrix.OrderService.Data;
 using AspireMatrix.OrderService.Models;
 using AspireMatrix.OrderService.Messaging;
+using AspireMatrix.OrderService.Recovery;
 using AspireMatrix.OrderService.Services;
 using AspireMatrix.Shared;
 using AspireMatrix.Shared.Messaging;
@@ -18,6 +19,7 @@ using Wolverine.RabbitMQ;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
+builder.Services.AddOrderRecovery(builder.Configuration);
 builder.Services.AddJwtAuthentication(builder.Configuration);
 builder.Services.AddHttpContextAccessor();
 
@@ -59,6 +61,8 @@ app.UseStaticFiles();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
+app.MapOrderRecovery();
 
 if (app.Environment.IsDevelopment())
 {

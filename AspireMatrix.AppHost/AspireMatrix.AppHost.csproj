@@ -1,4 +1,4 @@
-﻿<Project Sdk="Aspire.AppHost.Sdk/13.0.2">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -6,16 +6,12 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\AspireMatrix.AuthService\AspireMatrix.AuthService.csproj" />
-    <ProjectReference Include="..\AspireMatrix.CatalogService\AspireMatrix.CatalogService.csproj" />
-    <ProjectReference Include="..\AspireMatrix.NotificationService\AspireMatrix.NotificationService.csproj" />
-    <ProjectReference Include="..\AspireMatrix.OrderService\AspireMatrix.OrderService.csproj" />
-    <ProjectReference Include="..\AspireMatrix.PaymentService\AspireMatrix.PaymentService.csproj" />
     <ProjectReference Include="..\AspireMatrix.Shared\AspireMatrix.Shared.csproj" IsAspireProjectResource="false" />
-    <ProjectReference Include="..\AspireMatrix.Web\AspireMatrix.Web.csproj" />
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.AppHost" />
+    <PackageReference Include="Aspire.Hosting.Dotnet" />
     <PackageReference Include="Aspire.Hosting.PostgreSQL" />
     <PackageReference Include="Aspire.Hosting.RabbitMQ" />
     <PackageReference Include="Aspire.Hosting.Redis" />
